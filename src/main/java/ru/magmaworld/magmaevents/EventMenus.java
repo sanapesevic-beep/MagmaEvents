@@ -18,6 +18,7 @@ import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 public class EventMenus implements Listener {
 
@@ -25,11 +26,13 @@ public class EventMenus implements Listener {
     private final EventCycleManager manager;
     private final MiniMessage mm = MiniMessage.miniMessage();
     private final NamespacedKey eventIdKey;
+    private final NamespacedKey closeKey;
 
     public EventMenus(MagmaEvents plugin, EventCycleManager manager) {
         this.plugin = plugin;
         this.manager = manager;
         this.eventIdKey = new NamespacedKey(plugin, "menu_event_id");
+        this.closeKey = new NamespacedKey(plugin, "menu_close");
     }
 
     private Component parseNoItalic(String text) {
@@ -45,12 +48,11 @@ public class EventMenus implements Listener {
 
     public void openEventsMenu(Player player) {
         String rawTitle = plugin.getConfig().getString("menus.events.title", "Ивенты сервера");
-        int size = plugin.getConfig().getInt("menus.events.size", 27);
+        int size = plugin.getConfig().getInt("menus.events.size", 54);
         Inventory inv = Bukkit.createInventory(null, size, parseNoItalic(rawTitle));
 
-        fillGlass(inv);
+        fillFunTimeBorder(inv);
 
-        // Центральный предмет с общим таймером
         int timerSlot = plugin.getConfig().getInt("menus.events.timer-slot", 4);
         Material timerMat = Material.matchMaterial(plugin.getConfig().getString("menus.events.timer-material", "CLOCK"));
         if (timerMat == null) timerMat = Material.CLOCK;
@@ -75,9 +77,9 @@ public class EventMenus implements Listener {
         clockMeta.lore(clockLore);
         clock.setItemMeta(clockMeta);
         inv.setItem(timerSlot, clock);
-              // Карточки всех подключённых ивентов
+
         for (String id : manager.getEventIds()) {
-            int slot = plugin.getConfig().getInt("events." + id + ".slot", 13);
+            int slot = plugin.getConfig().getInt("events." + id + ".slot", 22);
             if (slot >= 0 && slot < size) {
                 inv.setItem(slot, buildEventItem(player, id, false));
             }
@@ -85,21 +87,20 @@ public class EventMenus implements Listener {
 
         player.openInventory(inv);
     }
-
-    public void openVoteMenu(Player player) {
+        public void openVoteMenu(Player player) {
         if (manager.getState() != EventCycleManager.CycleState.VOTING) {
             openEventsMenu(player);
             return;
         }
 
         String rawTitle = plugin.getConfig().getString("menus.vote.title", "Голосование за ивент");
-        int size = plugin.getConfig().getInt("menus.vote.size", 27);
+        int size = plugin.getConfig().getInt("menus.vote.size", 54);
         Inventory inv = Bukkit.createInventory(null, size, parseNoItalic(rawTitle));
 
-        fillGlass(inv);
+        fillFunTimeBorder(inv);
 
         for (String id : manager.getEventIds()) {
-            int slot = plugin.getConfig().getInt("events." + id + ".slot", 13);
+            int slot = plugin.getConfig().getInt("events." + id + ".slot", 22);
             if (slot >= 0 && slot < size) {
                 inv.setItem(slot, buildEventItem(player, id, true));
             }
@@ -136,15 +137,38 @@ public class EventMenus implements Listener {
         return item;
     }
 
-    private void fillGlass(Inventory inv) {
-        ItemStack glass = new ItemStack(Material.BLACK_STAINED_GLASS_PANE);
-        ItemMeta meta = glass.getItemMeta();
-        meta.displayName(Component.empty());
-        glass.setItemMeta(meta);
+    private void fillFunTimeBorder(Inventory inv) {
+        int size = inv.getSize();
+        ItemStack blackGlass = makePane(Material.BLACK_STAINED_GLASS_PANE);
+        ItemStack orangeGlass = makePane(Material.ORANGE_STAINED_GLASS_PANE);
+        ItemStack purpleGlass = makePane(Material.PURPLE_STAINED_GLASS_PANE);
 
-        for (int i = 0; i < inv.getSize(); i++) {
-            inv.setItem(i, glass);
+        for (int i = 0; i < size; i++) {
+            inv.setItem(i, blackGlass);
         }
+
+        if (size >= 54) {
+            Set<Integer> orangeSlots = Set.of(0, 1, 7, 8, 9, 17, 36, 44, 45, 46, 52, 53);
+            Set<Integer> purpleSlots = Set.of(2, 3, 5, 6, 18, 26, 27, 35, 47, 48, 50, 51);
+
+            for (int slot : orangeSlots) inv.setItem(slot, orangeGlass);
+            for (int slot : purpleSlots) inv.setItem(slot, purpleGlass);
+
+            ItemStack closeBtn = new ItemStack(Material.BARRIER);
+            ItemMeta closeMeta = closeBtn.getItemMeta();
+            closeMeta.displayName(parseNoItalic("<red><b>✖ Закрыть меню</b></red>"));
+            closeMeta.getPersistentDataContainer().set(closeKey, PersistentDataType.BYTE, (byte) 1);
+            closeBtn.setItemMeta(closeMeta);
+            inv.setItem(49, closeBtn);
+        }
+    }
+
+    private ItemStack makePane(Material mat) {
+        ItemStack pane = new ItemStack(mat);
+        ItemMeta meta = pane.getItemMeta();
+        meta.displayName(Component.empty());
+        pane.setItemMeta(meta);
+        return pane;
     }
 
     @EventHandler
@@ -162,10 +186,15 @@ public class EventMenus implements Listener {
         ItemStack clicked = event.getCurrentItem();
         if (clicked == null || !clicked.hasItemMeta()) return;
 
+        if (clicked.getItemMeta().getPersistentDataContainer().has(closeKey, PersistentDataType.BYTE)) {
+            player.closeInventory();
+            return;
+        }
+
         String eventId = clicked.getItemMeta().getPersistentDataContainer().get(eventIdKey, PersistentDataType.STRING);
         if (eventId != null && manager.getState() == EventCycleManager.CycleState.VOTING) {
             manager.voteForEvent(player, eventId);
             player.closeInventory();
         }
     }
-}
+    }
