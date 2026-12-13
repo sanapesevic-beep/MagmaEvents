@@ -1,0 +1,84 @@
+settings:
+  # Общий интервал между ивентами в секундах (2700 = 45 минут)
+  interval: 2700
+  # За сколько секунд до старта начинается голосование (180 = 3 минуты)
+  vote-time: 180
+  # Прятать боссбар ивента во время PvP (чтобы не мешать антирелогу)
+  hide-bossbar-in-pvp: true
+  pvp-hide-seconds: 15
+
+bossbar:
+  # Режимы: ALWAYS (всегда), VOTE_AND_ACTIVE (только при голосовании и ивенте), DISABLED (выкл)
+  mode: "VOTE_AND_ACTIVE"
+  vote: "<gradient:#ff4500:#ffaa00><b>🗳 ГОЛОСОВАНИЕ ЗА ИВЕНТ</b></gradient> <gray>|</gray> <white>Осталось:</white> <gold>%time%</gold> <gray>|</gray> <yellow>/golos</yellow>"
+  active: "<gradient:#ff2a00:#ff9900><b>⚡ ИДЁТ ИВЕНТ:</b></gradient> <gold>%event%</gold> <gray>|</gray> <white>Осталось:</white> <yellow>%time%</yellow>"
+
+events:
+  storm:
+    name: "<gradient:#ff4500:#ffaa00><b>☄ Магмовый шторм</b></gradient>"
+    material: "MAGMA_CREAM"
+    slot: 12
+    command: "mstorm start"
+    duration: 210
+    lore:
+      - ""
+      - "<gray>С неба обрушивается огненный дождь,</gray>"
+      - "<gray>оставляющий засекреченные осколки!</gray>"
+      - ""
+      - "<white>Статус:</white> %magmastorm_status%"
+      - "<white>Координаты:</white> <gold>%magmastorm_coords%</gold>"
+      - ""
+  mystic:
+    name: "<gradient:#9d00ff:#ff2a1f><b>🔮 Магмовый тайник</b></gradient>"
+    material: "ENDER_CHEST"
+    slot: 14
+    command: "magmamystic:mystic start"
+    duration: 300
+    lore:
+      - ""
+      - "<gray>В случайной точке мира появляется</gray>"
+      - "<gray>древний тайник с редким лутом!</gray>"
+      - ""
+      - "<white>Режим:</white> <gold>По общему таймеру</gold>"
+      - ""
+      menus:
+  events:
+    title: "<gradient:#9d00ff:#ff2a1f><b>Ивенты сервера | MagmaWorld</b></gradient>"
+    size: 27
+    timer-slot: 4
+    timer-material: "CLOCK"
+    timer-name: "<gradient:#ff4500:#ffaa00><b>⏳ Расписание ивентов</b></gradient>"
+    timer-lore:
+      - ""
+      - "<white>Текущий статус:</white> %status%"
+      - "<white>До следующего события:</white> <gold>%time%</gold>"
+      - ""
+      - "<gray>Кликните на ивент во время голосования,</gray>"
+      - "<gray>чтобы отдать за него свой голос!</gray>"
+      - ""
+  vote:
+    title: "<gradient:#ff4500:#ffaa00><b>Голосование за ивент</b></gradient>"
+    size: 27
+
+messages:
+  vote-start:
+    - ""
+    - "<gradient:#ff4500:#ffaa00><b>🗳 НАЧАЛОСЬ ГОЛОСОВАНИЕ ЗА СЛЕДУЮЩИЙ ИВЕНТ!</b></gradient>"
+    - "<white>До старта осталось:</white> <gold>3 минуты</gold> <gray>(/golos)</gray>"
+    - "<white>Нажмите на ивент ниже, чтобы проголосовать:</white>"
+  vote-button: "  <hover:show_text:'<green>Нажмите, чтобы проголосовать!</green>'><click:run_command:'/golos %id%'><dark_gray>[</dark_gray>%name% <gray>(%votes%)</gray><dark_gray>]</dark_gray></click></hover>"
+  vote-footer:
+    - ""
+  voted: "<green>✔ Вы успешно отдали свой голос за:</green> %name%"
+  already-voted: "<red>✖ Вы уже проголосовали в этом цикле!</red>"
+  vote-not-active: "<red>✖ Голосование ещё не началось! До него осталось:</red> <gold>%time%</gold>"
+  event-started:
+    - ""
+    - "<gradient:#ff2a00:#ffaa00><b>⚡ ПО ИТОГАМ ГОЛОСОВАНИЯ ЗАПУЩЕН ИВЕНТ:</b></gradient> %name%"
+    - ""
+
+placeholders:
+  status-waiting: "<gray>Ожидание</gray>"
+  status-voting: "<yellow>Идёт голосование!</yellow>"
+  status-active: "<red>Идёт ивент</red>"
+  
