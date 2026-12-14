@@ -28,6 +28,7 @@ public class EventCycleManager implements Listener {
     private int timeLeft = 0;
     private int totalPhaseTime = 0;
     private String activeEventId = null;
+    private String activeCoords = "неизвестно";
 
     private final Map<String, Integer> votes = new LinkedHashMap<>();
     private final Set<UUID> votedPlayers = new HashSet<>();
@@ -44,21 +45,11 @@ public class EventCycleManager implements Listener {
         return miniMessage.deserialize(text);
     }
 
-    public CycleState getState() {
-        return state;
-    }
-
-    public int getTimeLeft() {
-        return timeLeft;
-    }
-
-    public String getActiveEventId() {
-        return activeEventId;
-    }
-
-    public int getVotes(String id) {
-        return votes.getOrDefault(id, 0);
-    }
+    public CycleState getState() { return state; }
+    public int getTimeLeft() { return timeLeft; }
+    public String getActiveEventId() { return activeEventId; }
+    public String getActiveCoords() { return activeCoords; }
+    public int getVotes(String id) { return votes.getOrDefault(id, 0); }
 
     public List<String> getEventIds() {
         ConfigurationSection sec = plugin.getConfig().getConfigurationSection("events");
@@ -81,17 +72,16 @@ public class EventCycleManager implements Listener {
     public void startCycle() {
         shutdown();
         enterWaitingPhase();
-
         cycleTask = new BukkitRunnable() {
             @Override
-            public void run() {
-                tick();
-            }
+            public void run() { tick(); }
         }.runTaskTimer(plugin, 20L, 20L);
     }
-      private void enterWaitingPhase() {
+
+    private void enterWaitingPhase() {
         state = CycleState.WAITING;
         activeEventId = null;
+        activeCoords = "неизвестно";
         votes.clear();
         votedPlayers.clear();
 
@@ -106,10 +96,7 @@ public class EventCycleManager implements Listener {
         state = CycleState.VOTING;
         votes.clear();
         votedPlayers.clear();
-
-        for (String id : getEventIds()) {
-            votes.put(id, 0);
-        }
+        for (String id : getEventIds()) votes.put(id, 0);
 
         timeLeft = plugin.getConfig().getInt("settings.vote-time", 180);
         totalPhaseTime = timeLeft;
@@ -134,8 +121,7 @@ public class EventCycleManager implements Listener {
         }
         updateBossBar();
     }
-
-    private void enterActivePhase(String chosenId) {
+       private void enterActivePhase(String chosenId) {
         state = CycleState.ACTIVE;
         activeEventId = chosenId;
 
@@ -143,14 +129,21 @@ public class EventCycleManager implements Listener {
         timeLeft = duration;
         totalPhaseTime = duration;
 
+        System.clearProperty("magmaevents.last_coords");
+
         String cmd = plugin.getConfig().getString("events." + chosenId + ".command", "");
         if (!cmd.isEmpty()) {
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
         }
 
+        activeCoords = System.getProperty("magmaevents.last_coords", "неизвестно");
+
         String displayName = getEventDisplayName(chosenId);
         for (String line : plugin.getConfig().getStringList("messages.event-started")) {
-            Bukkit.broadcast(mm(line.replace("%name%", displayName)));
+            String formattedLine = line
+                    .replace("%name%", displayName)
+                    .replace("%coords%", activeCoords);
+            Bukkit.broadcast(mm(formattedLine));
         }
         updateBossBar();
     }
@@ -158,7 +151,6 @@ public class EventCycleManager implements Listener {
     private void tick() {
         timeLeft--;
         updateBossBar();
-
         if (timeLeft <= 0) {
             switch (state) {
                 case WAITING -> enterVotingPhase();
@@ -171,49 +163,35 @@ public class EventCycleManager implements Listener {
     private String pickWinnerEvent() {
         List<String> ids = getEventIds();
         if (ids.isEmpty()) return "storm";
-
         int maxVotes = -1;
         List<String> leaders = new ArrayList<>();
         for (String id : ids) {
             int count = votes.getOrDefault(id, 0);
-            if (count > maxVotes) {
-                maxVotes = count;
-                leaders.clear();
-                leaders.add(id);
-            } else if (count == maxVotes) {
-                leaders.add(id);
-            }
+            if (count > maxVotes) { maxVotes = count; leaders.clear(); leaders.add(id); }
+            else if (count == maxVotes) leaders.add(id);
         }
         return leaders.get(ThreadLocalRandom.current().nextInt(leaders.size()));
     }
-      public void voteForEvent(Player player, String id) {
+
+    public void voteForEvent(Player player, String id) {
         if (state != CycleState.VOTING) {
             String msg = plugin.getConfig().getString("messages.vote-not-active", "");
-            if (!msg.isEmpty()) {
-                player.sendMessage(mm(msg.replace("%time%", formatTime(timeLeft))));
-            }
+            if (!msg.isEmpty()) player.sendMessage(mm(msg.replace("%time%", formatTime(timeLeft))));
             return;
         }
         if (!votes.containsKey(id)) return;
-
         if (votedPlayers.contains(player.getUniqueId())) {
             String msg = plugin.getConfig().getString("messages.already-voted", "");
             if (!msg.isEmpty()) player.sendMessage(mm(msg));
             return;
         }
-
         votedPlayers.add(player.getUniqueId());
         votes.merge(id, 1, Integer::sum);
-
         String msg = plugin.getConfig().getString("messages.voted", "");
-        if (!msg.isEmpty()) {
-            player.sendMessage(mm(msg.replace("%name%", getEventDisplayName(id))));
-        }
+        if (!msg.isEmpty()) player.sendMessage(mm(msg.replace("%name%", getEventDisplayName(id))));
     }
 
-    public void skipToVote() {
-        enterVotingPhase();
-    }
+    public void skipToVote() { enterVotingPhase(); }
 
     public boolean forceStartEvent(String id) {
         if (!getEventIds().contains(id)) return false;
@@ -246,7 +224,8 @@ public class EventCycleManager implements Listener {
 
         String formatted = rawText
                 .replace("%time%", formatTime(timeLeft))
-                .replace("%event%", getEventDisplayName(activeEventId));
+                .replace("%event%", getEventDisplayName(activeEventId))
+                .replace("%coords%", activeCoords);
 
         bossBar.name(mm(formatted));
         bossBar.color(state == CycleState.ACTIVE ? BossBar.Color.RED : BossBar.Color.YELLOW);
@@ -285,19 +264,11 @@ public class EventCycleManager implements Listener {
     }
 
     public void shutdown() {
-        if (cycleTask != null) {
-            cycleTask.cancel();
-            cycleTask = null;
-        }
-        if (bossBar != null) {
-            Bukkit.getOnlinePlayers().forEach(p -> p.hideBossBar(bossBar));
-            bossBar = null;
-        }
+        if (cycleTask != null) { cycleTask.cancel(); cycleTask = null; }
+        if (bossBar != null) { Bukkit.getOnlinePlayers().forEach(p -> p.hideBossBar(bossBar)); bossBar = null; }
     }
 
     public String formatTime(int seconds) {
-        int mins = seconds / 60;
-        int secs = seconds % 60;
-        return String.format("%02d:%02d", mins, secs);
+        return String.format("%02d:%02d", seconds / 60, seconds % 60);
     }
-    }
+}
