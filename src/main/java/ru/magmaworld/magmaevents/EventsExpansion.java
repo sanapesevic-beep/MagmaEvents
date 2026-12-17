@@ -1,6 +1,5 @@
 package ru.magmaworld.magmaevents;
 
-import io.papermc.paper.event.player.AsyncChatEvent;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
@@ -19,6 +18,7 @@ public class EventsExpansion extends PlaceholderExpansion implements Listener {
     private final MagmaEvents plugin;
     private final EventCycleManager manager;
     private String mysticCoords = "<gray>Неизвестно</gray>";
+    private String shulkerCoords = "<gray>Неизвестно</gray>";
     private final Pattern coordsPattern = Pattern.compile("(-?\\d+)[,\\s]+(\\d+)[,\\s]+(-?\\d+)");
 
     public EventsExpansion(MagmaEvents plugin, EventCycleManager manager) {
@@ -49,11 +49,16 @@ public class EventsExpansion extends PlaceholderExpansion implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onBroadcast(BroadcastMessageEvent event) {
-        String plain = PlainTextComponentSerializer.plainText().serialize(event.message());
-        if (plain.toLowerCase().contains("тайник")) {
+        String plain = PlainTextComponentSerializer.plainText().serialize(event.message()).toLowerCase();
+        if (plain.contains("тайник")) {
             Matcher m = coordsPattern.matcher(plain);
             if (m.find()) {
                 mysticCoords = m.group(1) + ", " + m.group(2) + ", " + m.group(3);
+            }
+        } else if (plain.contains("шалкер")) {
+            Matcher m = coordsPattern.matcher(plain);
+            if (m.find()) {
+                shulkerCoords = m.group(1) + ", " + m.group(2) + ", " + m.group(3);
             }
         }
     }
@@ -65,6 +70,15 @@ public class EventsExpansion extends PlaceholderExpansion implements Listener {
 
         if (!isMysticActive) {
             mysticCoords = "<gray>Неизвестно</gray>";
+        }
+
+        boolean isShulkerActive = manager.getState() == EventCycleManager.CycleState.ACTIVE
+                && "shulker".equalsIgnoreCase(manager.getActiveEventId());
+
+        if (!isShulkerActive) {
+            shulkerCoords = "<gray>Неизвестно</gray>";
+        } else if ("<gray>Неизвестно</gray>".equals(shulkerCoords) && !"неизвестно".equalsIgnoreCase(manager.getActiveCoords())) {
+            shulkerCoords = manager.getActiveCoords().replace(" ", ", ");
         }
 
         return switch (params.toLowerCase()) {
@@ -79,6 +93,10 @@ public class EventsExpansion extends PlaceholderExpansion implements Listener {
                     ? "<red>Активен (" + manager.formatTime(manager.getTimeLeft()) + ")</red>"
                     : "<gray>Ожидается</gray>";
             case "mystic_coords" -> mysticCoords;
+            case "shulker_status" -> isShulkerActive
+                    ? "<red>Активен (" + manager.formatTime(manager.getTimeLeft()) + ")</red>"
+                    : "<gray>Ожидается</gray>";
+            case "shulker_coords" -> shulkerCoords;
             default -> null;
         };
     }
