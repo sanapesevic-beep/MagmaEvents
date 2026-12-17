@@ -7,6 +7,7 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -27,12 +28,14 @@ public class EventMenus implements Listener {
     private final MiniMessage mm = MiniMessage.miniMessage();
     private final NamespacedKey eventIdKey;
     private final NamespacedKey closeKey;
+    private final NamespacedKey commandKey;
 
     public EventMenus(MagmaEvents plugin, EventCycleManager manager) {
         this.plugin = plugin;
         this.manager = manager;
         this.eventIdKey = new NamespacedKey(plugin, "menu_event_id");
         this.closeKey = new NamespacedKey(plugin, "menu_close");
+        this.commandKey = new NamespacedKey(plugin, "menu_command");
     }
 
     private Component parseNoItalic(String text) {
@@ -85,10 +88,39 @@ public class EventMenus implements Listener {
             }
         }
 
-        player.openInventory(inv);
-    }
+        ConfigurationSection extraSec = plugin.getConfig().getConfigurationSection("menus.events.extra-items");
+        if (extraSec != null) {
+            for (String key : extraSec.getKeys(false)) {
+                String path = "menus.events.extra-items." + key;
+                int slot = plugin.getConfig().getInt(path + ".slot", 31);
+                if (slot < 0 || slot >= size) continue;
 
-    public void openVoteMenu(Player player) {
+                Material mat = Material.matchMaterial(plugin.getConfig().getString(path + ".material", "SHULKER_BOX"));
+                if (mat == null) mat = Material.SHULKER_BOX;
+
+                ItemStack item = new ItemStack(mat);
+                ItemMeta meta = item.getItemMeta();
+                meta.displayName(parseNoItalic(plugin.getConfig().getString(path + ".name", key)));
+
+                List<Component> lore = new ArrayList<>();
+                for (String line : plugin.getConfig().getStringList(path + ".lore")) {
+                    lore.add(parseNoItalic(applyPapi(player, line)));
+                }
+                meta.lore(lore);
+
+                String cmd = plugin.getConfig().getString(path + ".command", "");
+                if (!cmd.isEmpty()) {
+                    meta.getPersistentDataContainer().set(commandKey, PersistentDataType.STRING, cmd);
+                }
+
+                item.setItemMeta(meta);
+                inv.setItem(slot, item);
+            }
+        }
+
+        player.openInventory(inv);
+                    }
+        public void openVoteMenu(Player player) {
         if (manager.getState() != EventCycleManager.CycleState.VOTING) {
             openEventsMenu(player);
             return;
@@ -184,6 +216,13 @@ public class EventMenus implements Listener {
 
         if (clicked.getItemMeta().getPersistentDataContainer().has(closeKey, PersistentDataType.BYTE)) {
             player.closeInventory();
+            return;
+        }
+
+        String cmd = clicked.getItemMeta().getPersistentDataContainer().get(commandKey, PersistentDataType.STRING);
+        if (cmd != null && !cmd.isEmpty()) {
+            player.closeInventory();
+            player.performCommand(cmd.startsWith("/") ? cmd.substring(1) : cmd);
             return;
         }
 
