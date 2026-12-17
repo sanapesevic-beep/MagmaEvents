@@ -87,7 +87,8 @@ public class EventMenus implements Listener {
 
         player.openInventory(inv);
     }
-        public void openVoteMenu(Player player) {
+
+    public void openVoteMenu(Player player) {
         if (manager.getState() != EventCycleManager.CycleState.VOTING) {
             openEventsMenu(player);
             return;
@@ -139,13 +140,8 @@ public class EventMenus implements Listener {
 
     private void fillFunTimeBorder(Inventory inv) {
         int size = inv.getSize();
-        ItemStack blackGlass = makePane(Material.BLACK_STAINED_GLASS_PANE);
         ItemStack orangeGlass = makePane(Material.ORANGE_STAINED_GLASS_PANE);
         ItemStack purpleGlass = makePane(Material.PURPLE_STAINED_GLASS_PANE);
-
-        for (int i = 0; i < size; i++) {
-            inv.setItem(i, blackGlass);
-        }
 
         if (size >= 54) {
             Set<Integer> orangeSlots = Set.of(0, 1, 7, 8, 9, 17, 36, 44, 45, 46, 52, 53);
@@ -197,4 +193,4 @@ public class EventMenus implements Listener {
             player.closeInventory();
         }
     }
-    }
+}
