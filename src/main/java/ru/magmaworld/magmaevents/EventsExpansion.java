@@ -19,7 +19,8 @@ public class EventsExpansion extends PlaceholderExpansion implements Listener {
     private final EventCycleManager manager;
     private String mysticCoords = "<gray>Неизвестно</gray>";
     private String shulkerCoords = "<gray>Неизвестно</gray>";
-    private final Pattern coordsPattern = Pattern.compile("(-?\\d+)[,\\s]+(\\d+)[,\\s]+(-?\\d+)");
+    private String catCoords = "<gray>Неизвестно</gray>";
+    private final Pattern coordsPattern = Pattern.compile("(-?\\d+)[,\\s]+(-?\\d+)[,\\s]+(-?\\d+)");
 
     public EventsExpansion(MagmaEvents plugin, EventCycleManager manager) {
         this.plugin = plugin;
@@ -60,6 +61,11 @@ public class EventsExpansion extends PlaceholderExpansion implements Listener {
             if (m.find()) {
                 shulkerCoords = m.group(1) + ", " + m.group(2) + ", " + m.group(3);
             }
+        } else if (plain.contains("кош") || plain.contains("рейд")) {
+            Matcher m = coordsPattern.matcher(plain);
+            if (m.find()) {
+                catCoords = m.group(1) + ", " + m.group(2) + ", " + m.group(3);
+            }
         }
     }
 
@@ -81,6 +87,15 @@ public class EventsExpansion extends PlaceholderExpansion implements Listener {
             shulkerCoords = manager.getActiveCoords().replace(" ", ", ");
         }
 
+        boolean isCatActive = manager.getState() == EventCycleManager.CycleState.ACTIVE
+                && "cat".equalsIgnoreCase(manager.getActiveEventId());
+
+        if (!isCatActive) {
+            catCoords = "<gray>Неизвестно</gray>";
+        } else if ("<gray>Неизвестно</gray>".equals(catCoords) && !"неизвестно".equalsIgnoreCase(manager.getActiveCoords())) {
+            catCoords = manager.getActiveCoords().replace(" ", ", ");
+        }
+
         return switch (params.toLowerCase()) {
             case "time" -> manager.formatTime(manager.getTimeLeft());
             case "status" -> switch (manager.getState()) {
@@ -97,6 +112,10 @@ public class EventsExpansion extends PlaceholderExpansion implements Listener {
                     ? "<red>Активен (" + manager.formatTime(manager.getTimeLeft()) + ")</red>"
                     : "<gray>Ожидается</gray>";
             case "shulker_coords" -> shulkerCoords;
+            case "cat_status" -> isCatActive
+                    ? "<red>Активен (" + manager.formatTime(manager.getTimeLeft()) + ")</red>"
+                    : "<gray>Ожидается</gray>";
+            case "cat_coords" -> catCoords;
             default -> null;
         };
     }
