@@ -42,6 +42,25 @@ public class EventMenus implements Listener {
         return mm.deserialize(text).decoration(TextDecoration.ITALIC, false);
     }
 
+    private String applyEventPlaceholders(Player player, String eventId, String text) {
+        String waiting = plugin.getConfig().getString("placeholders.status-waiting", "<gray>Ожидается</gray>");
+        String statusToken = "%magmaevents_" + eventId + "_status%";
+        String coordsToken = "%magmaevents_" + eventId + "_coords%";
+
+        String out = text;
+        if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            out = PlaceholderAPI.setPlaceholders(player, out);
+        }
+
+        if (out.contains(statusToken) || out.contains("%magmaevents_" + eventId + "_status%")) {
+            out = out.replace(statusToken, waiting);
+        }
+        if (out.contains(coordsToken) || out.contains("%magmaevents_" + eventId + "_coords%")) {
+            out = out.replace(coordsToken, "Неизвестно");
+        }
+        return out;
+    }
+
     private String applyPapi(Player player, String text) {
         if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             return PlaceholderAPI.setPlaceholders(player, text);
@@ -119,8 +138,9 @@ public class EventMenus implements Listener {
         }
 
         player.openInventory(inv);
-                    }
-        public void openVoteMenu(Player player) {
+    }
+
+    public void openVoteMenu(Player player) {
         if (manager.getState() != EventCycleManager.CycleState.VOTING) {
             openEventsMenu(player);
             return;
@@ -153,7 +173,7 @@ public class EventMenus implements Listener {
 
         List<Component> lore = new ArrayList<>();
         for (String line : plugin.getConfig().getStringList("events." + id + ".lore")) {
-            lore.add(parseNoItalic(applyPapi(player, line)));
+            lore.add(parseNoItalic(applyEventPlaceholders(player, id, line)));
         }
 
         if (manager.getState() == EventCycleManager.CycleState.VOTING) {
@@ -210,6 +230,9 @@ public class EventMenus implements Listener {
         if (!viewTitle.equals(eventsTitle) && !viewTitle.equals(voteTitle)) return;
 
         event.setCancelled(true);
+        if (event.getClickedInventory() == null || !event.getClickedInventory().equals(event.getView().getTopInventory())) {
+            return;
+        }
 
         ItemStack clicked = event.getCurrentItem();
         if (clicked == null || !clicked.hasItemMeta()) return;
@@ -227,9 +250,16 @@ public class EventMenus implements Listener {
         }
 
         String eventId = clicked.getItemMeta().getPersistentDataContainer().get(eventIdKey, PersistentDataType.STRING);
-        if (eventId != null && manager.getState() == EventCycleManager.CycleState.VOTING) {
-            manager.voteForEvent(player, eventId);
-            player.closeInventory();
+        if (eventId != null) {
+            if (manager.getState() == EventCycleManager.CycleState.VOTING) {
+                manager.voteForEvent(player, eventId);
+                player.closeInventory();
+            } else {
+                player.sendMessage(parseNoItalic(plugin.getConfig().getString(
+                        "messages.vote-not-active",
+                        "<red>Голосование ещё не началось!</red>"
+                )));
+            }
         }
     }
 }
