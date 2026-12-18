@@ -51,6 +51,13 @@ public class EventCycleManager implements Listener {
     public String getActiveCoords() { return activeCoords; }
     public int getVotes(String id) { return votes.getOrDefault(id, 0); }
 
+    public void setActiveCoords(String coords) {
+        if (coords != null && !coords.isBlank()) {
+            this.activeCoords = coords;
+            updateBossBar();
+        }
+    }
+
     public List<String> getEventIds() {
         ConfigurationSection sec = plugin.getConfig().getConfigurationSection("events");
         if (sec == null) return List.of();
@@ -94,6 +101,8 @@ public class EventCycleManager implements Listener {
 
     private void enterVotingPhase() {
         state = CycleState.VOTING;
+        activeEventId = null;
+        activeCoords = "неизвестно";
         votes.clear();
         votedPlayers.clear();
         for (String id : getEventIds()) votes.put(id, 0);
@@ -125,6 +134,7 @@ public class EventCycleManager implements Listener {
     private void enterActivePhase(String chosenId) {
         state = CycleState.ACTIVE;
         activeEventId = chosenId;
+        activeCoords = "неизвестно";
 
         int duration = plugin.getConfig().getInt("events." + chosenId + ".duration", 240);
         timeLeft = duration;
@@ -137,7 +147,10 @@ public class EventCycleManager implements Listener {
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
         }
 
-        activeCoords = System.getProperty("magmaevents.last_coords", "неизвестно");
+        String propCoords = System.getProperty("magmaevents.last_coords");
+        if (propCoords != null && !propCoords.isBlank()) {
+            activeCoords = propCoords;
+        }
 
         String displayName = getEventDisplayName(chosenId);
         for (String line : plugin.getConfig().getStringList("messages.event-started")) {
@@ -200,6 +213,23 @@ public class EventCycleManager implements Listener {
         return true;
     }
 
+    private String buildEventsSummary() {
+        List<String> ids = getEventIds();
+        if (ids.isEmpty()) return "Нет";
+        List<String> parts = new ArrayList<>(ids.size());
+        for (String id : ids) {
+            String name = getEventDisplayName(id);
+            if (state == CycleState.VOTING) {
+                parts.add(name + " (" + votes.getOrDefault(id, 0) + ")");
+            } else if (id.equalsIgnoreCase(activeEventId)) {
+                parts.add("<red>" + name + "</red>");
+            } else {
+                parts.add(name);
+            }
+        }
+        return String.join(", ", parts);
+    }
+
     private void updateBossBar() {
         String mode = plugin.getConfig().getString("bossbar.mode", "VOTE_AND_ACTIVE");
         boolean shouldShow = mode.equalsIgnoreCase("ALWAYS")
@@ -226,6 +256,7 @@ public class EventCycleManager implements Listener {
         String formatted = rawText
                 .replace("%time%", formatTime(timeLeft))
                 .replace("%event%", getEventDisplayName(activeEventId))
+                .replace("%events%", buildEventsSummary())
                 .replace("%coords%", activeCoords);
 
         bossBar.name(mm(formatted));
@@ -272,5 +303,4 @@ public class EventCycleManager implements Listener {
     public String formatTime(int seconds) {
         return String.format("%02d:%02d", seconds / 60, seconds % 60);
     }
-                    }
-                    
+    }
