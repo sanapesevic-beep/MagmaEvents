@@ -51,20 +51,24 @@ public class EventsExpansion extends PlaceholderExpansion implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onBroadcast(BroadcastMessageEvent event) {
         String plain = PlainTextComponentSerializer.plainText().serialize(event.message()).toLowerCase();
+        Matcher m = coordsPattern.matcher(plain);
+        if (!m.find()) return;
+
+        String coords = m.group(1) + ", " + m.group(2) + ", " + m.group(3);
         if (plain.contains("тайник")) {
-            Matcher m = coordsPattern.matcher(plain);
-            if (m.find()) {
-                mysticCoords = m.group(1) + ", " + m.group(2) + ", " + m.group(3);
+            mysticCoords = coords;
+            if ("mystic".equalsIgnoreCase(manager.getActiveEventId())) {
+                manager.setActiveCoords(coords);
             }
         } else if (plain.contains("шалкер")) {
-            Matcher m = coordsPattern.matcher(plain);
-            if (m.find()) {
-                shulkerCoords = m.group(1) + ", " + m.group(2) + ", " + m.group(3);
+            shulkerCoords = coords;
+            if ("shulker".equalsIgnoreCase(manager.getActiveEventId())) {
+                manager.setActiveCoords(coords);
             }
         } else if (plain.contains("кош") || plain.contains("рейд")) {
-            Matcher m = coordsPattern.matcher(plain);
-            if (m.find()) {
-                catCoords = m.group(1) + ", " + m.group(2) + ", " + m.group(3);
+            catCoords = coords;
+            if ("cat".equalsIgnoreCase(manager.getActiveEventId())) {
+                manager.setActiveCoords(coords);
             }
         }
     }
@@ -73,14 +77,12 @@ public class EventsExpansion extends PlaceholderExpansion implements Listener {
     public String onRequest(OfflinePlayer player, @NotNull String params) {
         boolean isMysticActive = manager.getState() == EventCycleManager.CycleState.ACTIVE
                 && "mystic".equalsIgnoreCase(manager.getActiveEventId());
-
         if (!isMysticActive) {
             mysticCoords = "<gray>Неизвестно</gray>";
         }
 
         boolean isShulkerActive = manager.getState() == EventCycleManager.CycleState.ACTIVE
                 && "shulker".equalsIgnoreCase(manager.getActiveEventId());
-
         if (!isShulkerActive) {
             shulkerCoords = "<gray>Неизвестно</gray>";
         } else if ("<gray>Неизвестно</gray>".equals(shulkerCoords) && !"неизвестно".equalsIgnoreCase(manager.getActiveCoords())) {
@@ -89,7 +91,6 @@ public class EventsExpansion extends PlaceholderExpansion implements Listener {
 
         boolean isCatActive = manager.getState() == EventCycleManager.CycleState.ACTIVE
                 && "cat".equalsIgnoreCase(manager.getActiveEventId());
-
         if (!isCatActive) {
             catCoords = "<gray>Неизвестно</gray>";
         } else if ("<gray>Неизвестно</gray>".equals(catCoords) && !"неизвестно".equalsIgnoreCase(manager.getActiveCoords())) {
