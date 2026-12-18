@@ -121,7 +121,8 @@ public class EventCycleManager implements Listener {
         }
         updateBossBar();
     }
-       private void enterActivePhase(String chosenId) {
+
+    private void enterActivePhase(String chosenId) {
         state = CycleState.ACTIVE;
         activeEventId = chosenId;
 
@@ -271,4 +272,5 @@ public class EventCycleManager implements Listener {
     public String formatTime(int seconds) {
         return String.format("%02d:%02d", seconds / 60, seconds % 60);
     }
-}
+                    }
+                    
