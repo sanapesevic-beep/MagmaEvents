@@ -61,7 +61,14 @@ public class EventCycleManager implements Listener {
     public List<String> getEventIds() {
         ConfigurationSection sec = plugin.getConfig().getConfigurationSection("events");
         if (sec == null) return List.of();
-        return new ArrayList<>(sec.getKeys(false));
+        List<String> ids = new ArrayList<>();
+        for (String key : sec.getKeys(false)) {
+            if (sec.getBoolean(key + ".enabled", true)) {
+                ids.add(key);
+            }
+        }
+        ids.sort(Comparator.comparingInt(id -> sec.getInt(id + ".order", 100)));
+        return ids;
     }
 
     public String getEventDisplayName(String id) {
@@ -74,6 +81,7 @@ public class EventCycleManager implements Listener {
             int interval = plugin.getConfig().getInt("settings.interval", 2700);
             if (timeLeft > interval) timeLeft = interval;
         }
+        updateBossBar();
     }
 
     public void startCycle() {
@@ -85,9 +93,18 @@ public class EventCycleManager implements Listener {
         }.runTaskTimer(plugin, 20L, 20L);
     }
 
-    private void enterWaitingPhase() {
-        state = CycleState.WAITING;
+    private void stopCurrentEventIfAny() {
+        if (activeEventId == null) return;
+        String stopCmd = plugin.getConfig().getString("events." + activeEventId + ".stop-command", "");
+        if (!stopCmd.isBlank()) {
+            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), stopCmd);
+        }
         activeEventId = null;
+    }
+
+    private void enterWaitingPhase() {
+        stopCurrentEventIfAny();
+        state = CycleState.WAITING;
         activeCoords = "неизвестно";
         votes.clear();
         votedPlayers.clear();
@@ -100,8 +117,8 @@ public class EventCycleManager implements Listener {
     }
 
     private void enterVotingPhase() {
+        stopCurrentEventIfAny();
         state = CycleState.VOTING;
-        activeEventId = null;
         activeCoords = "неизвестно";
         votes.clear();
         votedPlayers.clear();
@@ -132,6 +149,7 @@ public class EventCycleManager implements Listener {
     }
 
     private void enterActivePhase(String chosenId) {
+        stopCurrentEventIfAny();
         state = CycleState.ACTIVE;
         activeEventId = chosenId;
         activeCoords = "неизвестно";
@@ -296,6 +314,7 @@ public class EventCycleManager implements Listener {
     }
 
     public void shutdown() {
+        stopCurrentEventIfAny();
         if (cycleTask != null) { cycleTask.cancel(); cycleTask = null; }
         if (bossBar != null) { Bukkit.getOnlinePlayers().forEach(p -> p.hideBossBar(bossBar)); bossBar = null; }
     }
@@ -303,4 +322,4 @@ public class EventCycleManager implements Listener {
     public String formatTime(int seconds) {
         return String.format("%02d:%02d", seconds / 60, seconds % 60);
     }
-    }
+}
