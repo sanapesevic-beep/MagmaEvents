@@ -2,7 +2,7 @@ name: MagmaEvents
 version: 1.0.0
 main: ru.magmaworld.magmaevents.MagmaEvents
 api-version: '1.21'
-softdepend: [PlaceholderAPI, MagmaMystic, MagmaStorm]
+softdepend: [PlaceholderAPI, MagmaMystic, MagmaStorm, MagmaExcavation]
 authors: [MagmaWorld]
 description: Единый менеджер ивентов с общим таймером, голосованием и меню /events
 
@@ -15,7 +15,7 @@ commands:
     aliases: [vote, голос]
   mevents:
     description: Управление менеджером ивентов
-    usage: /mevents <skip|forcestart|reload>
+    usage: /mevents <skip|forcestart|stop|reload>
     permission: magmaevents.admin
 
 permissions:
