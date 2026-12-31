@@ -23,7 +23,7 @@ import java.util.Set;
 
 public class EventMenus implements Listener {
 
-    private static final int[] DEFAULT_SIX_SLOTS = {20, 22, 24, 29, 31, 33};
+    private static final int[] DEFAULT_SIX_SLOTS = {11, 13, 15, 21, 23, 31};
 
     private final MagmaEvents plugin;
     private final EventCycleManager manager;
@@ -83,7 +83,7 @@ public class EventMenus implements Listener {
 
         ItemStack clock = new ItemStack(timerMat);
         ItemMeta clockMeta = clock.getItemMeta();
-        clockMeta.displayName(parseNoItalic(plugin.getConfig().getString("menus.events.timer-name", "<gold>Расписание")));
+        clockMeta.displayName(parseNoItalic(plugin.getConfig().getString("menus.events.timer-name", "<gold>Расписание</gold>")));
 
         String statusStr = switch (manager.getState()) {
             case WAITING -> plugin.getConfig().getString("placeholders.status-waiting", "Ожидание");
@@ -105,7 +105,7 @@ public class EventMenus implements Listener {
         List<String> ids = manager.getEventIds();
         for (int i = 0; i < ids.size(); i++) {
             String id = ids.get(i);
-            int fallbackSlot = i < DEFAULT_SIX_SLOTS.length ? DEFAULT_SIX_SLOTS[i] : (19 + i);
+            int fallbackSlot = i < DEFAULT_SIX_SLOTS.length ? DEFAULT_SIX_SLOTS[i] : (10 + i);
             int slot = plugin.getConfig().getInt("events." + id + ".slot", fallbackSlot);
             if (slot >= 0 && slot < size) {
                 inv.setItem(slot, buildEventItem(player, id, false));
@@ -160,7 +160,7 @@ public class EventMenus implements Listener {
         List<String> ids = manager.getEventIds();
         for (int i = 0; i < ids.size(); i++) {
             String id = ids.get(i);
-            int fallbackSlot = i < DEFAULT_SIX_SLOTS.length ? DEFAULT_SIX_SLOTS[i] : (19 + i);
+            int fallbackSlot = i < DEFAULT_SIX_SLOTS.length ? DEFAULT_SIX_SLOTS[i] : (10 + i);
             int slot = plugin.getConfig().getInt("events." + id + ".slot", fallbackSlot);
             if (slot >= 0 && slot < size) {
                 inv.setItem(slot, buildEventItem(player, id, true));
@@ -201,25 +201,21 @@ public class EventMenus implements Listener {
     private void fillChestStyleBorder(Inventory inv) {
         int size = inv.getSize();
         ItemStack lightBlue = makePane(Material.LIGHT_BLUE_STAINED_GLASS_PANE);
-        ItemStack grayPane = makePane(Material.GRAY_STAINED_GLASS_PANE);
         ItemStack purplePane = makePane(Material.PURPLE_STAINED_GLASS_PANE);
 
         if (size >= 54) {
-            for (int i = 0; i < size; i++) {
-                inv.setItem(i, grayPane);
-            }
             Set<Integer> topBlue = Set.of(0, 1, 2, 3, 4, 5, 6, 7, 8);
             for (int slot : topBlue) inv.setItem(slot, lightBlue);
 
-            Set<Integer> purpleAccents = Set.of(36, 44, 45, 46, 47, 48, 50, 51, 52, 53);
+            Set<Integer> purpleAccents = Set.of(18, 26, 27, 35, 36, 44, 45, 46, 47, 48, 50, 51, 52, 53);
             for (int slot : purpleAccents) inv.setItem(slot, purplePane);
 
-            ItemStack compass = new ItemStack(Material.COMPASS);
-            ItemMeta meta = compass.getItemMeta();
-            meta.displayName(parseNoItalic("<#C800FF>Статус: " + manager.getState().name() + "</#C800FF>"));
-            meta.getPersistentDataContainer().set(closeKey, PersistentDataType.BYTE, (byte) 1);
-            compass.setItemMeta(meta);
-            inv.setItem(49, compass);
+            ItemStack backCompass = new ItemStack(Material.RECOVERY_COMPASS);
+            ItemMeta meta = backCompass.getItemMeta();
+            meta.displayName(parseNoItalic("<#C800FF>Назад в меню /menu</#C800FF>"));
+            meta.getPersistentDataContainer().set(commandKey, PersistentDataType.STRING, "menu");
+            backCompass.setItemMeta(meta);
+            inv.setItem(49, backCompass);
         }
     }
 
