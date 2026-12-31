@@ -7,18 +7,36 @@ settings:
 bossbar:
   mode: "VOTE_AND_ACTIVE"
   vote: "<gradient:#ff4500:#ffaa00><b>🗳 ГОЛОСОВАНИЕ ЗА ИВЕНТ</b></gradient> <gray>|</gray> <white>Осталось:</white> <gold>%time%</gold> <gray>|</gray> <yellow>/golos</yellow>"
-  active: "<gradient:#ff2a00:#ff9900><b>⚡ ИДЁТ ИВЕНТ:</b></gradient> <gold>%event%</gold> <gray>|</gray> <white>Осталось:</white> <yellow>%time%</yellow>"
+  active: "<gradient:#ff2a00:#ff9900><b>⚡ ИДЁТ ИВЕНТ:</b></gradient> <gold>%event%</gold> <gray>|</gray> <white>Корды:</white> <gold>%coords%</gold> <gray>|</gray> <white>Осталось:</white> <yellow>%time%</yellow>"
 
 events:
-  storm:
+  cat:
     enabled: true
     order: 1
+    name: "<gradient:#ff9900:#ffd000><b>🐱 Рейд кошек</b></gradient>"
+    material: "CAT_SPAWN_EGG"
+    slot: 11
+    command: "cat start"
+    stop-command: ""
+    duration: 300
+    keywords: ["кош", "рейд"]
+    lore:
+      - ""
+      - "<gray>В мире появляется редкий ивент</gray>"
+      - "<gray>с ценной добычей!</gray>"
+      - ""
+      - "<white>Статус:</white> %magmaevents_cat_status%"
+      - "<white>Координаты:</white> <gold>%magmaevents_cat_coords%</gold>"
+      - ""
+  storm:
+    enabled: true
+    order: 2
     name: "<gradient:#ff4500:#ffaa00><b>☄ Магмовый шторм</b></gradient>"
     material: "MAGMA_CREAM"
-    slot: 20
+    slot: 14
     command: "mstorm start"
     stop-command: ""
-    duration: 210
+    duration: 360
     keywords: ["шторм", "магмов"]
     lore:
       - ""
@@ -30,10 +48,10 @@ events:
       - ""
   mystic:
     enabled: true
-    order: 2
-    name: "<gradient:#9d00ff:#ff2a1f><b>🔮 Магмовый тайник</b></gradient>"
+    order: 3
+    name: "<gradient:#9d00ff:#ff2a1f><b>🔮 Магматический тайник</b></gradient>"
     material: "ENDER_CHEST"
-    slot: 22
+    slot: 20
     command: "magmamystic:mystic start"
     stop-command: ""
     duration: 300
@@ -46,12 +64,30 @@ events:
       - "<white>Статус:</white> %magmaevents_mystic_status%"
       - "<white>Координаты:</white> <gold>%magmaevents_mystic_coords%</gold>"
       - ""
+  shulker:
+    enabled: true
+    order: 4
+    name: "<gradient:#3a3a3a:#ff6a00><b>👾 Шалкер бездны</b></gradient>"
+    material: "SHULKER_SHELL"
+    slot: 24
+    command: "magmashulkerboss:msb start common"
+    stop-command: ""
+    duration: 600
+    keywords: ["шалкер"]
+    lore:
+      - ""
+      - "<gray>Из глубин пробуждается древний</gray>"
+      - "<gray>Шалкер бездны с ценным лутом!</gray>"
+      - ""
+      - "<white>Статус:</white> %magmaevents_shulker_status%"
+      - "<white>Координаты:</white> <gold>%magmaevents_shulker_coords%</gold>"
+      - ""
   excavation:
     enabled: true
-    order: 3
+    order: 5
     name: "<gradient:#9d00ff:#ff2a1f><b>⛏ Песочные раскопки</b></gradient>"
     material: "SUSPICIOUS_SAND"
-    slot: 24
+    slot: 32
     command: "excavation start"
     stop-command: "excavation stop"
     duration: 900
@@ -80,9 +116,51 @@ menus:
       - "<gray>Кликните на ивент во время голосования,</gray>"
       - "<gray>чтобы отдать за него свой голос!</gray>"
       - ""
+    filler-items:
+      top_blue:
+        material: "LIGHT_BLUE_STAINED_GLASS_PANE"
+        name: ""
+        slots: [0, 1, 2, 3, 5, 6, 7, 8, 10, 16]
+      purple_frame:
+        material: "PURPLE_STAINED_GLASS_PANE"
+        name: ""
+        slots: [27, 35, 36, 44, 45, 46, 47, 48, 50, 51, 52, 53]
+    back-button:
+      enabled: true
+      slot: 49
+      material: "RECOVERY_COMPASS"
+      name: "<#C800FF>Назад в меню</#C800FF>"
+      lore: []
+      command: "dm open menu"
+    extra-items:
+      warp_shulkers:
+        enabled: true
+        name: "<gradient:#3a3a3a:#ff6a00><b>📦 Арена Шалкеров</b></gradient>"
+        material: "SHULKER_BOX"
+        slot: 30
+        command: "warp shulkers"
+        lore:
+          - ""
+          - "<gray>Постоянный PvP-ивент на специальной</gray>"
+          - "<gray>арене со спавном ценных шалкеров!</gray>"
+          - ""
+          - "<white>Статус:</white> <green>Постоянный</green>"
+          - "<white>Локация:</white> <gold>/warp shulkers</gold>"
+          - ""
+          - "<yellow>▶ Нажмите, чтобы телепортироваться!</yellow>"
+          - ""
   vote:
     title: "<gradient:#ff4500:#ffaa00><b>Голосование за ивент</b></gradient>"
     size: 54
+    filler-items:
+      top_blue:
+        material: "LIGHT_BLUE_STAINED_GLASS_PANE"
+        name: ""
+        slots: [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 16]
+      purple_frame:
+        material: "PURPLE_STAINED_GLASS_PANE"
+        name: ""
+        slots: [27, 35, 36, 44, 45, 46, 47, 48, 50, 51, 52, 53]
 
 messages:
   vote-start:
@@ -98,7 +176,7 @@ messages:
   vote-not-active: "<red>✖ Голосование ещё не началось! До него осталось:</red> <gold>%time%</gold>"
   event-started:
     - ""
-    - "<gradient:#ff2a00:#ffaa00><b>⚡ ПО ИТОГАМ ГОЛОСОВАНИЯ ЗАПУЩЕН ИВЕНТ:</b></gradient> %name%"
+    - "<gradient:#ff2a00:#ffaa00><b>⚡ ПО ИТОГАМ ГОЛОСОВАНИЯ ЗАПУЩЕН ИВЕНТ:</b></gradient> %name% <gray>|</gray> <white>Координаты:</white> <gold>%coords%</gold>"
     - ""
 
 placeholders:
