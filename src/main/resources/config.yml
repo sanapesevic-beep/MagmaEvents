@@ -11,11 +11,15 @@ bossbar:
 
 events:
   storm:
+    enabled: true
+    order: 1
     name: "<gradient:#ff4500:#ffaa00><b>☄ Магмовый шторм</b></gradient>"
     material: "MAGMA_CREAM"
-    slot: 21
+    slot: 20
     command: "mstorm start"
+    stop-command: ""
     duration: 210
+    keywords: ["шторм", "магмов"]
     lore:
       - ""
       - "<gray>С неба обрушивается огненный дождь,</gray>"
@@ -25,11 +29,15 @@ events:
       - "<white>Координаты:</white> <gold>%magmastorm_coords%</gold>"
       - ""
   mystic:
+    enabled: true
+    order: 2
     name: "<gradient:#9d00ff:#ff2a1f><b>🔮 Магмовый тайник</b></gradient>"
     material: "ENDER_CHEST"
-    slot: 23
+    slot: 22
     command: "magmamystic:mystic start"
+    stop-command: ""
     duration: 300
+    keywords: ["тайник"]
     lore:
       - ""
       - "<gray>В случайной точке мира появляется</gray>"
@@ -37,6 +45,24 @@ events:
       - ""
       - "<white>Статус:</white> %magmaevents_mystic_status%"
       - "<white>Координаты:</white> <gold>%magmaevents_mystic_coords%</gold>"
+      - ""
+  excavation:
+    enabled: true
+    order: 3
+    name: "<gradient:#9d00ff:#ff2a1f><b>⛏ Песочные раскопки</b></gradient>"
+    material: "SUSPICIOUS_SAND"
+    slot: 24
+    command: "excavation start"
+    stop-command: "excavation stop"
+    duration: 900
+    keywords: ["раскопк", "песочн"]
+    lore:
+      - ""
+      - "<gray>Раскапывай песок лопатой ради лута</gray>"
+      - "<gray>и берегись чешуек-стражей!</gray>"
+      - ""
+      - "<white>Статус:</white> %magmaevents_excavation_status%"
+      - "<white>Координаты:</white> <gold>%magmaevents_excavation_coords%</gold>"
       - ""
 
 menus:
@@ -79,3 +105,4 @@ placeholders:
   status-waiting: "<gray>Ожидание</gray>"
   status-voting: "<yellow>Идёт голосование!</yellow>"
   status-active: "<red>Идёт ивент</red>"
+  
