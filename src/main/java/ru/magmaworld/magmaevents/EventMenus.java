@@ -23,6 +23,8 @@ import java.util.Set;
 
 public class EventMenus implements Listener {
 
+    private static final int[] DEFAULT_SIX_SLOTS = {20, 22, 24, 29, 31, 33};
+
     private final MagmaEvents plugin;
     private final EventCycleManager manager;
     private final MiniMessage mm = MiniMessage.miniMessage();
@@ -44,6 +46,11 @@ public class EventMenus implements Listener {
 
     private String applyEventPlaceholders(Player player, String eventId, String text) {
         String waiting = plugin.getConfig().getString("placeholders.status-waiting", "<gray>Ожидается</gray>");
+        String active = plugin.getConfig().getString("placeholders.status-active", "<green>Идёт</green>");
+        boolean isActive = eventId.equalsIgnoreCase(manager.getActiveEventId());
+        String statusVal = isActive ? active : waiting;
+        String coordsVal = isActive ? manager.getActiveCoords() : "Неизвестно";
+
         String statusToken = "%magmaevents_" + eventId + "_status%";
         String coordsToken = "%magmaevents_" + eventId + "_coords%";
 
@@ -52,12 +59,7 @@ public class EventMenus implements Listener {
             out = PlaceholderAPI.setPlaceholders(player, out);
         }
 
-        if (out.contains(statusToken) || out.contains("%magmaevents_" + eventId + "_status%")) {
-            out = out.replace(statusToken, waiting);
-        }
-        if (out.contains(coordsToken) || out.contains("%magmaevents_" + eventId + "_coords%")) {
-            out = out.replace(coordsToken, "Неизвестно");
-        }
+        out = out.replace(statusToken, statusVal).replace(coordsToken, coordsVal);
         return out;
     }
 
@@ -73,7 +75,7 @@ public class EventMenus implements Listener {
         int size = plugin.getConfig().getInt("menus.events.size", 54);
         Inventory inv = Bukkit.createInventory(null, size, parseNoItalic(rawTitle));
 
-        fillFunTimeBorder(inv);
+        fillChestStyleBorder(inv);
 
         int timerSlot = plugin.getConfig().getInt("menus.events.timer-slot", 4);
         Material timerMat = Material.matchMaterial(plugin.getConfig().getString("menus.events.timer-material", "CLOCK"));
@@ -100,8 +102,11 @@ public class EventMenus implements Listener {
         clock.setItemMeta(clockMeta);
         inv.setItem(timerSlot, clock);
 
-        for (String id : manager.getEventIds()) {
-            int slot = plugin.getConfig().getInt("events." + id + ".slot", 22);
+        List<String> ids = manager.getEventIds();
+        for (int i = 0; i < ids.size(); i++) {
+            String id = ids.get(i);
+            int fallbackSlot = i < DEFAULT_SIX_SLOTS.length ? DEFAULT_SIX_SLOTS[i] : (19 + i);
+            int slot = plugin.getConfig().getInt("events." + id + ".slot", fallbackSlot);
             if (slot >= 0 && slot < size) {
                 inv.setItem(slot, buildEventItem(player, id, false));
             }
@@ -150,10 +155,13 @@ public class EventMenus implements Listener {
         int size = plugin.getConfig().getInt("menus.vote.size", 54);
         Inventory inv = Bukkit.createInventory(null, size, parseNoItalic(rawTitle));
 
-        fillFunTimeBorder(inv);
+        fillChestStyleBorder(inv);
 
-        for (String id : manager.getEventIds()) {
-            int slot = plugin.getConfig().getInt("events." + id + ".slot", 22);
+        List<String> ids = manager.getEventIds();
+        for (int i = 0; i < ids.size(); i++) {
+            String id = ids.get(i);
+            int fallbackSlot = i < DEFAULT_SIX_SLOTS.length ? DEFAULT_SIX_SLOTS[i] : (19 + i);
+            int slot = plugin.getConfig().getInt("events." + id + ".slot", fallbackSlot);
             if (slot >= 0 && slot < size) {
                 inv.setItem(slot, buildEventItem(player, id, true));
             }
@@ -190,24 +198,28 @@ public class EventMenus implements Listener {
         return item;
     }
 
-    private void fillFunTimeBorder(Inventory inv) {
+    private void fillChestStyleBorder(Inventory inv) {
         int size = inv.getSize();
-        ItemStack orangeGlass = makePane(Material.ORANGE_STAINED_GLASS_PANE);
-        ItemStack purpleGlass = makePane(Material.PURPLE_STAINED_GLASS_PANE);
+        ItemStack lightBlue = makePane(Material.LIGHT_BLUE_STAINED_GLASS_PANE);
+        ItemStack grayPane = makePane(Material.GRAY_STAINED_GLASS_PANE);
+        ItemStack purplePane = makePane(Material.PURPLE_STAINED_GLASS_PANE);
 
         if (size >= 54) {
-            Set<Integer> orangeSlots = Set.of(0, 1, 7, 8, 9, 17, 36, 44, 45, 46, 52, 53);
-            Set<Integer> purpleSlots = Set.of(2, 3, 5, 6, 18, 26, 27, 35, 47, 48, 50, 51);
+            for (int i = 0; i < size; i++) {
+                inv.setItem(i, grayPane);
+            }
+            Set<Integer> topBlue = Set.of(0, 1, 2, 3, 4, 5, 6, 7, 8);
+            for (int slot : topBlue) inv.setItem(slot, lightBlue);
 
-            for (int slot : orangeSlots) inv.setItem(slot, orangeGlass);
-            for (int slot : purpleSlots) inv.setItem(slot, purpleGlass);
+            Set<Integer> purpleAccents = Set.of(36, 44, 45, 46, 47, 48, 50, 51, 52, 53);
+            for (int slot : purpleAccents) inv.setItem(slot, purplePane);
 
-            ItemStack closeBtn = new ItemStack(Material.BARRIER);
-            ItemMeta closeMeta = closeBtn.getItemMeta();
-            closeMeta.displayName(parseNoItalic("<red><b>✖ Закрыть меню</b></red>"));
-            closeMeta.getPersistentDataContainer().set(closeKey, PersistentDataType.BYTE, (byte) 1);
-            closeBtn.setItemMeta(closeMeta);
-            inv.setItem(49, closeBtn);
+            ItemStack compass = new ItemStack(Material.COMPASS);
+            ItemMeta meta = compass.getItemMeta();
+            meta.displayName(parseNoItalic("<#C800FF>Статус: " + manager.getState().name() + "</#C800FF>"));
+            meta.getPersistentDataContainer().set(closeKey, PersistentDataType.BYTE, (byte) 1);
+            compass.setItemMeta(meta);
+            inv.setItem(49, compass);
         }
     }
 
