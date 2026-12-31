@@ -66,7 +66,8 @@ public class MagmaEvents extends JavaPlugin implements TabCompleter, Listener {
             eventMenus.openEventsMenu(event.getPlayer());
         }
     }
-      @Override
+
+    @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
         String cmdName = command.getName().toLowerCase();
 
@@ -93,7 +94,7 @@ public class MagmaEvents extends JavaPlugin implements TabCompleter, Listener {
                 return true;
             }
             if (args.length == 0) {
-                sender.sendMessage(cycleManager.mm("<gold>Команды MagmaEvents: <yellow>/mevents <skip|forcestart|reload>"));
+                sender.sendMessage(cycleManager.mm("<gold>Команды MagmaEvents: <yellow>/mevents <skip|forcestart|stop|reload>"));
                 return true;
             }
 
@@ -104,7 +105,7 @@ public class MagmaEvents extends JavaPlugin implements TabCompleter, Listener {
                 }
                 case "forcestart" -> {
                     if (args.length < 2) {
-                        sender.sendMessage(cycleManager.mm("<red>Укажите ID ивента (например: storm или mystic)"));
+                        sender.sendMessage(cycleManager.mm("<red>Укажите ID ивента (например: excavation или mystic)"));
                         return true;
                     }
                     if (cycleManager.forceStartEvent(args[1].toLowerCase())) {
@@ -113,12 +114,16 @@ public class MagmaEvents extends JavaPlugin implements TabCompleter, Listener {
                         sender.sendMessage(cycleManager.mm("<red>Ивент с таким ID не найден в config.yml!"));
                     }
                 }
+                case "stop" -> {
+                    cycleManager.startCycle();
+                    sender.sendMessage(cycleManager.mm("<yellow>Текущий ивент остановлен, цикл перезапущен."));
+                }
                 case "reload" -> {
                     reloadConfig();
                     cycleManager.reloadSettings();
                     sender.sendMessage(cycleManager.mm("<green>Конфигурация MagmaEvents перезагружена!"));
                 }
-                default -> sender.sendMessage(cycleManager.mm("<gold>Использование: <yellow>/mevents <skip|forcestart|reload>"));
+                default -> sender.sendMessage(cycleManager.mm("<gold>Использование: <yellow>/mevents <skip|forcestart|stop|reload>"));
             }
             return true;
         }
@@ -130,7 +135,7 @@ public class MagmaEvents extends JavaPlugin implements TabCompleter, Listener {
         String cmd = command.getName().toLowerCase();
         if (cmd.equals("mevents") && sender.hasPermission("magmaevents.admin")) {
             if (args.length == 1) {
-                return Stream.of("skip", "forcestart", "reload")
+                return Stream.of("skip", "forcestart", "stop", "reload")
                         .filter(s -> s.startsWith(args[0].toLowerCase()))
                         .toList();
             }
